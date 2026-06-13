@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>120 Mô Hình Tư Duy Nền Tảng — Latticework</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F8F9FB;color:#1a1a2e;line-height:1.6}
+.app{max-width:1200px;margin:0 auto;padding:2rem 1.5rem}
+.header{margin-bottom:1.75rem;border-bottom:1px solid #e5e7eb;padding-bottom:1.25rem}
+.header h1{font-size:26px;font-weight:600;color:#1a1a2e;margin-bottom:6px;letter-spacing:-0.3px}
+.header h1 span{color:#4F46E5}
+.header p{font-size:14px;color:#6b7280;line-height:1.6;max-width:640px}
+.munger-badge{display:inline-block;background:#EEF2FF;color:#4F46E5;font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;margin-bottom:10px;border:1px solid #C7D2FE}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem}
+.stat{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;text-align:center}
+.stat-n{font-size:22px;font-weight:600;color:#1a1a2e}
+.stat-l{font-size:12px;color:#9ca3af;margin-top:3px}
+.controls{display:flex;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+.search-wrap{flex:1;min-width:200px;position:relative}
+.search-wrap input{width:100%;padding:9px 12px 9px 36px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;color:#1a1a2e;font-size:14px;outline:none;transition:border-color 0.15s}
+.search-wrap input:focus{border-color:#4F46E5}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#9ca3af;font-size:16px}
+.filter-wrap{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.25rem;align-items:center}
+.filter-label{font-size:12px;color:#9ca3af;margin-right:2px;white-space:nowrap}
+.tab{padding:5px 11px;font-size:12px;border:1px solid #e5e7eb;border-radius:20px;cursor:pointer;background:#fff;color:#6b7280;transition:all 0.15s;white-space:nowrap}
+.tab:hover{border-color:#a5b4fc;color:#4F46E5}
+.tab.active{background:#4F46E5;border-color:#4F46E5;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;cursor:pointer;transition:all 0.18s;position:relative;overflow:hidden}
+.card:hover{border-color:#a5b4fc;transform:translateY(-2px);box-shadow:0 4px 12px rgba(79,70,229,0.08)}
+.card.viewed::after{content:'✓';position:absolute;top:8px;right:10px;font-size:11px;color:#10B981;font-weight:600}
+.card.viewed{border-left:2px solid #10B981}
+.disc-badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:8px;margin-bottom:8px;font-weight:500}
+.card-title{font-size:13px;font-weight:600;color:#1a1a2e;margin-bottom:3px;line-height:1.4}
+.card-en{font-size:11px;color:#9ca3af;margin-bottom:6px;font-style:italic}
+.card-hook{font-size:12px;color:#6b7280;line-height:1.45}
+.no-result{text-align:center;padding:4rem 1rem;color:#9ca3af;font-size:14px}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,15,30,0.5);z-index:1000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:16px;border:1px solid #e5e7eb;width:100%;max-width:620px;max-height:85vh;overflow-y:auto;padding:1.75rem;box-shadow:0 20px 60px rgba(0,0,0,0.15)}
+.modal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.25rem;gap:12px}
+.modal-title{font-size:20px;font-weight:600;color:#1a1a2e;line-height:1.3}
+.modal-sub{font-size:13px;color:#9ca3af;margin-top:4px}
+.close-btn{background:#f3f4f6;border:none;width:32px;height:32px;border-radius:8px;cursor:pointer;color:#6b7280;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.15s}
+.close-btn:hover{background:#e5e7eb}
+.modal-body{font-size:14px;color:#374151;line-height:1.75}
+.modal-body h3{font-size:13px;font-weight:600;margin:1rem 0 5px;color:#4F46E5;text-transform:uppercase;letter-spacing:0.5px}
+.modal-body p{margin-bottom:10px}
+.modal-body strong{color:#1a1a2e}
+.example-box{background:#F0FDF4;border-radius:10px;padding:14px 16px;margin:10px 0;border-left:3px solid #10B981}
+.example-box p{margin:0;font-size:13px;color:#065F46;line-height:1.6}
+.loading-dots{display:flex;gap:6px;align-items:center;justify-content:center;padding:3rem 0}
+.dot{width:8px;height:8px;border-radius:50%;background:#4F46E5;animation:bounce 0.9s infinite}
+.dot:nth-child(2){animation-delay:0.18s}
+.dot:nth-child(3){animation-delay:0.36s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:0.6}30%{transform:translateY(-8px);opacity:1}}
+.modal-footer{margin-top:1.25rem;padding-top:1rem;border-top:1px solid #f3f4f6;display:flex;gap:8px}
+.btn-outline{flex:1;padding:9px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;color:#6b7280;font-size:13px;cursor:pointer;transition:all 0.15s;text-align:center}
+.btn-outline:hover{border-color:#a5b4fc;color:#4F46E5}
+.btn-primary{flex:1;padding:9px 12px;border:1px solid #4F46E5;border-radius:10px;background:#4F46E5;color:#fff;font-size:13px;cursor:pointer;transition:all 0.15s;text-align:center}
+.btn-primary:hover{background:#4338CA}
+.error-msg{text-align:center;padding:2rem;color:#EF4444;font-size:14px}
+.disc-indicator{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:20px;margin-bottom:1rem}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+  <div class="munger-badge">🔗 Latticework of Mental Models — Charlie Munger</div>
+  <h1>120 Mô Hình Tư Duy <span>Nền Tảng</span></h1>
+  <p>Tổng hợp các mô hình tư duy thiết yếu từ 12 lĩnh vực học thuật, được lọc qua triết lý latticework của Charlie Munger. Click vào bất kỳ mô hình nào để AI giải thích chi tiết.</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-n" id="s-total">120</div><div class="stat-l">Mô hình tư duy</div></div>
+  <div class="stat"><div class="stat-n" id="s-disc">12</div><div class="stat-l">Lĩnh vực</div></div>
+  <div class="stat"><div class="stat-n" id="s-viewed">0</div><div class="stat-l">Đã khám phá</div></div>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search" placeholder="Tìm kiếm mô hình tư duy..." oninput="filterCards()">
+  </div>
+</div>
+
+<div class="filter-wrap">
+  <span class="filter-label">Lĩnh vực:</span>
+  <div id="tabs"></div>
+</div>
+<div class="grid" id="grid"></div>
+<div class="no-result" id="no-result" style="display:none">Không tìm thấy mô hình nào phù hợp.</div>
+</div>
+
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+<div class="modal" id="modal">
+  <div class="modal-header">
+    <div>
+      <div class="disc-indicator" id="m-disc-badge"></div>
+      <div class="modal-title" id="m-title"></div>
+      <div class="modal-sub" id="m-en"></div>
+    </div>
+    <button class="close-btn" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body" id="m-body">
+    <div class="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-outline" onclick="prevModel()">← Trước</button>
+    <button class="btn-primary" id="m-deepdive" onclick="deepDive()" style="display:none">↗ Hỏi AI thêm</button>
+    <button class="btn-outline" onclick="nextModel()">Tiếp →</button>
+  </div>
+</div>
+</div>
+
+<script>
+const DISCIPLINES = {
+  "Vật lý & Toán học": {bg:"#EEF2FF",tc:"#3730A3",bc:"#818CF8"},
+  "Sinh học & Tiến hóa": {bg:"#ECFDF5",tc:"#065F46",bc:"#34D399"},
+  "Tâm lý học": {bg:"#FFFBEB",tc:"#92400E",bc:"#F59E0B"},
+  "Kinh tế học": {bg:"#F0FDF4",tc:"#14532D",bc:"#22C55E"},
+  "Xác suất & Thống kê": {bg:"#F5F3FF",tc:"#4C1D95",bc:"#A78BFA"},
+  "Triết học & Logic": {bg:"#FFF7ED",tc:"#7C2D12",bc:"#F97316"},
+  "Kỹ thuật & Hệ thống": {bg:"#FDF2F8",tc:"#831843",bc:"#F472B6"},
+  "Lịch sử & Xã hội": {bg:"#F9FAFB",tc:"#111827",bc:"#9CA3AF"},
+  "Hóa học & Vật liệu": {bg:"#FEF2F2",tc:"#7F1D1D",bc:"#F87171"},
+  "Khoa học nhận thức": {bg:"#EFF6FF",tc:"#1E3A5F",bc:"#60A5FA"},
+  "Chiến lược & Kinh doanh": {bg:"#F0FDF4",tc:"#052E16",bc:"#16A34A"},
+  "Sinh thái & Mạng lưới": {bg:"#F5F3FF",tc:"#2E1065",bc:"#7C3AED"}
+};
+
+const MODELS = [
+  {d:"Vật lý & Toán học",vi:"Entropy & Sự mất trật tự",en:"Entropy",hook:"Mọi hệ thống tự nhiên có xu hướng tiến đến hỗn loạn"},
+  {d:"Vật lý & Toán học",vi:"Điểm tới hạn",en:"Critical Mass",hook:"Ngưỡng mà tại đó phản ứng dây chuyền tự duy trì"},
+  {d:"Vật lý & Toán học",vi:"Quán tính",en:"Inertia",hook:"Vật thể duy trì trạng thái hiện tại cho đến khi có lực ngoài tác động"},
+  {d:"Vật lý & Toán học",vi:"Đòn bẩy",en:"Leverage",hook:"Một lực nhỏ tạo ra tác động lớn hơn nhiều"},
+  {d:"Vật lý & Toán học",vi:"Dao động & Cân bằng",en:"Oscillation",hook:"Hệ thống dao động quanh điểm cân bằng — thị trường, tâm trạng, kinh tế"},
+  {d:"Vật lý & Toán học",vi:"Lợi nhuận giảm dần",en:"Diminishing Returns",hook:"Mỗi đơn vị đầu vào thêm vào mang lại ít kết quả hơn"},
+  {d:"Vật lý & Toán học",vi:"Cộng hưởng",en:"Resonance",hook:"Tần số đúng có thể phá vỡ cả cây cầu — hoặc khuếch đại sức mạnh"},
+  {d:"Vật lý & Toán học",vi:"Lãi kép & Tích lũy",en:"Compounding",hook:"Lợi ích tích lũy trên chính lợi ích — sức mạnh phi tuyến tính"},
+  {d:"Vật lý & Toán học",vi:"Tư duy Bayes",en:"Bayesian Thinking",hook:"Cập nhật niềm tin dựa trên bằng chứng mới một cách có hệ thống"},
+  {d:"Vật lý & Toán học",vi:"Luật Lũy thừa",en:"Power Laws",hook:"Thiểu số tạo ra đa số kết quả — 20% nguyên nhân, 80% kết quả"},
+  {d:"Sinh học & Tiến hóa",vi:"Chọn lọc tự nhiên",en:"Natural Selection",hook:"Những gì phù hợp với môi trường sẽ sống sót và nhân rộng"},
+  {d:"Sinh học & Tiến hóa",vi:"Thích nghi & Tiến hóa",en:"Adaptation",hook:"Hệ thống học cách tồn tại trong môi trường thay đổi"},
+  {d:"Sinh học & Tiến hóa",vi:"Cộng sinh & Ký sinh",en:"Symbiosis",hook:"Mối quan hệ hai bên cùng có lợi hay một bên hút cạn năng lượng"},
+  {d:"Sinh học & Tiến hóa",vi:"Đường cong tăng trưởng S",en:"S-Curve Growth",hook:"Tăng trưởng chậm → bùng nổ → bão hòa — mọi công nghệ đều theo vòng này"},
+  {d:"Sinh học & Tiến hóa",vi:"Chuyên môn hóa",en:"Specialization",hook:"Chuyên sâu vào ngách mang lại lợi thế cạnh tranh"},
+  {d:"Sinh học & Tiến hóa",vi:"Hệ miễn dịch & Học từ mối đe dọa",en:"Immunity",hook:"Hệ thống học từ thất bại để chống chịu lần sau"},
+  {d:"Sinh học & Tiến hóa",vi:"Phá hủy sáng tạo",en:"Creative Destruction",hook:"Cái cũ phải chết để nhường chỗ cho cái mới phát triển"},
+  {d:"Sinh học & Tiến hóa",vi:"Chu kỳ sinh học",en:"Biological Rhythms",hook:"Mọi hệ thống sống đều vận hành theo chu kỳ — năng lượng, nghỉ ngơi, phục hồi"},
+  {d:"Sinh học & Tiến hóa",vi:"Dư thừa & Dự phòng",en:"Redundancy",hook:"Thiên nhiên tạo backup để đảm bảo sống sót trong điều kiện bất định"},
+  {d:"Sinh học & Tiến hóa",vi:"Cân bằng nội môi",en:"Homeostasis",hook:"Hệ thống liên tục tự điều chỉnh để duy trì ổn định"},
+  {d:"Tâm lý học",vi:"Thiên kiến xác nhận",en:"Confirmation Bias",hook:"Ta tìm bằng chứng ủng hộ điều ta đã tin sẵn"},
+  {d:"Tâm lý học",vi:"Hiệu ứng neo",en:"Anchoring Effect",hook:"Con số đầu tiên nghe thấy ảnh hưởng mọi ước tính sau đó"},
+  {d:"Tâm lý học",vi:"Thiên kiến hậu kiến",en:"Hindsight Bias",hook:"Sau khi biết kết quả, ta cho rằng mình đã biết trước"},
+  {d:"Tâm lý học",vi:"Bằng chứng xã hội",en:"Social Proof",hook:"Ta nhìn người khác để quyết định hành vi đúng trong tình huống mơ hồ"},
+  {d:"Tâm lý học",vi:"Kháng cự tâm lý",en:"Reactance",hook:"Khi tự do bị đe dọa, ta càng muốn làm điều ngược lại"},
+  {d:"Tâm lý học",vi:"Suy giảm ý chí",en:"Ego Depletion",hook:"Khả năng tự kiểm soát là tài nguyên hữu hạn — dùng nhiều sẽ cạn kiệt"},
+  {d:"Tâm lý học",vi:"Hiệu ứng IKEA",en:"IKEA Effect",hook:"Ta định giá cao hơn những thứ ta tự tạo ra"},
+  {d:"Tâm lý học",vi:"Thiên kiến hiện trạng",en:"Status Quo Bias",hook:"Ta thích giữ nguyên vì thay đổi cảm thấy mất mát hơn là được thêm"},
+  {d:"Tâm lý học",vi:"Tư duy khan hiếm",en:"Scarcity Mindset",hook:"Sự thiếu hụt làm suy giảm băng thông nhận thức — nghèo khó tạo tư duy ngắn hạn"},
+  {d:"Tâm lý học",vi:"Thiên kiến tự phục vụ",en:"Self-Serving Bias",hook:"Thành công là do ta, thất bại là do hoàn cảnh bên ngoài"},
+  {d:"Kinh tế học",vi:"Chi phí cơ hội",en:"Opportunity Cost",hook:"Mỗi lựa chọn là từ chối tất cả lựa chọn thay thế khác"},
+  {d:"Kinh tế học",vi:"Ngụy biện chi phí chìm",en:"Sunk Cost Fallacy",hook:"Tiền đã mất không nên ảnh hưởng quyết định hiện tại"},
+  {d:"Kinh tế học",vi:"Ưu đãi & Động lực",en:"Incentives",hook:"Cho ta biết hệ thống khuyến khích gì — ta sẽ hiểu hành vi"},
+  {d:"Kinh tế học",vi:"Tư duy cận biên",en:"Marginal Thinking",hook:"Quyết định tốt so sánh lợi ích của đơn vị tiếp theo, không phải tổng thể"},
+  {d:"Kinh tế học",vi:"Thông tin bất cân xứng",en:"Information Asymmetry",hook:"Một bên biết nhiều hơn bên kia — thị trường méo mó theo đó"},
+  {d:"Kinh tế học",vi:"Ngoại ứng",en:"Externalities",hook:"Chi phí hoặc lợi ích bị đẩy sang bên thứ ba không tham gia"},
+  {d:"Kinh tế học",vi:"Vấn đề ủy thác — đại diện",en:"Principal-Agent Problem",hook:"Đại diện không phải lúc nào cũng hành động vì lợi ích người ủy thác"},
+  {d:"Kinh tế học",vi:"Bi kịch tài sản chung",en:"Tragedy of the Commons",hook:"Tài nguyên chung bị khai thác quá mức vì không ai chịu chi phí đầy đủ"},
+  {d:"Kinh tế học",vi:"Lợi thế so sánh",en:"Comparative Advantage",hook:"Tập trung vào điều mình làm tốt tương đối — không phải tuyệt đối"},
+  {d:"Kinh tế học",vi:"Tín hiệu giá",en:"Price Signals",hook:"Giá cả là bộ tổng hợp thông tin khổng lồ từ hàng triệu quyết định"},
+  {d:"Xác suất & Thống kê",vi:"Quy luật số lớn",en:"Law of Large Numbers",hook:"Kết quả trung bình hội tụ về kỳ vọng khi số lần thử đủ lớn"},
+  {d:"Xác suất & Thống kê",vi:"Hồi quy về trung bình",en:"Regression to the Mean",hook:"Kết quả cực đoan có xu hướng trở về trung bình ở lần tiếp theo"},
+  {d:"Xác suất & Thống kê",vi:"Ngụy biện người cờ bạc",en:"Gambler's Fallacy",hook:"Quá khứ không ảnh hưởng xác suất các sự kiện độc lập trong tương lai"},
+  {d:"Xác suất & Thống kê",vi:"Kỳ vọng kỳ vọng",en:"Expected Value",hook:"Quyết định dựa trên (xác suất × kết quả) — không phải kết quả đơn lẻ"},
+  {d:"Xác suất & Thống kê",vi:"Đuôi béo & Thiên nga đen",en:"Fat Tails",hook:"Thế giới thực có nhiều sự kiện cực đoan hơn phân phối chuẩn dự đoán"},
+  {d:"Xác suất & Thống kê",vi:"Tương quan ≠ Nhân quả",en:"Correlation vs Causation",hook:"Hai biến đi cùng nhau không có nghĩa là cái này gây ra cái kia"},
+  {d:"Xác suất & Thống kê",vi:"Sai lệch lấy mẫu",en:"Sampling Bias",hook:"Mẫu không đại diện dẫn đến kết luận sai về toàn bộ tổng thể"},
+  {d:"Xác suất & Thống kê",vi:"Luật Goodhart",en:"Goodhart's Law",hook:"Khi chỉ số trở thành mục tiêu, nó ngừng là chỉ số tốt"},
+  {d:"Xác suất & Thống kê",vi:"Bỏ qua tỷ lệ nền",en:"Base Rate Neglect",hook:"Ta bỏ qua tỷ lệ nền khi có thông tin cụ thể sinh động hơn"},
+  {d:"Xác suất & Thống kê",vi:"Mức độ tin cậy & Khoảng sai số",en:"Confidence Intervals",hook:"Biết phạm vi sai số của ước tính quan trọng hơn điểm ước tính"},
+  {d:"Triết học & Logic",vi:"Dao cạo Occam",en:"Occam's Razor",hook:"Giải thích đơn giản nhất thường là đúng nhất"},
+  {d:"Triết học & Logic",vi:"Dao cạo Hanlon",en:"Hanlon's Razor",hook:"Đừng quy cho ác ý những gì có thể giải thích bằng sự bất cẩn"},
+  {d:"Triết học & Logic",vi:"Lập luận phản thực tế",en:"Counterfactual Thinking",hook:"Nếu X không xảy ra, Y có xảy ra không? — kiểm tra nhân quả"},
+  {d:"Triết học & Logic",vi:"Ngụy biện người rơm",en:"Straw Man Fallacy",hook:"Tấn công phiên bản yếu hơn của lập luận đối phương"},
+  {d:"Triết học & Logic",vi:"Bản đồ không phải lãnh thổ",en:"Map is not Territory",hook:"Mô hình tư duy của ta về thực tại khác với thực tại thực tế"},
+  {d:"Triết học & Logic",vi:"Tư duy bậc hai",en:"Second-Order Thinking",hook:"Cân nhắc hậu quả của hậu quả — không chỉ tác động trực tiếp"},
+  {d:"Triết học & Logic",vi:"Khả năng bác bỏ",en:"Falsifiability",hook:"Lý thuyết chỉ khoa học nếu có thể bị bác bỏ bằng thực nghiệm"},
+  {d:"Triết học & Logic",vi:"Tư duy ngược (Inversion)",en:"Inversion",hook:"Thay vì hỏi làm thế nào thành công, hỏi làm thế nào chắc chắn thất bại"},
+  {d:"Triết học & Logic",vi:"Nguyên tắc từ thiện",en:"Principle of Charity",hook:"Giải thích lập luận đối phương theo phiên bản mạnh nhất của nó"},
+  {d:"Triết học & Logic",vi:"Luận điệu trơn trượt",en:"Slippery Slope",hook:"Cảnh báo về chuỗi hậu quả không thể kiểm soát — đôi khi đúng, đôi khi là ngụy biện"},
+  {d:"Triết học & Logic",vi:"Phân biệt thực chứng & Chuẩn tắc",en:"Positive vs Normative",hook:"Phân biệt 'thế giới là gì' với 'thế giới nên như thế nào'"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Vòng phản hồi",en:"Feedback Loops",hook:"Đầu ra ảnh hưởng lại đầu vào — tạo vòng khuếch đại hoặc ổn định"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Điểm nghẽn cổ chai",en:"Bottleneck",hook:"Hệ thống chỉ nhanh bằng thành phần chậm nhất của nó"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Hậu quả ngoài ý muốn",en:"Unintended Consequences",hook:"Mọi can thiệp vào hệ thống phức tạp đều tạo ra hiệu ứng không lường trước"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Tính xuất hiện",en:"Emergence",hook:"Thuộc tính của hệ thống không tồn tại trong các phần tử riêng lẻ"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Nguyên lý Pareto 80/20",en:"Pareto Principle",hook:"80% kết quả đến từ 20% nguyên nhân — tìm đòn bẩy cao nhất"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Độ bền & Tính giòn",en:"Robustness vs Fragility",hook:"Hệ thống nào chịu được sốc ngẫu nhiên, hệ thống nào vỡ vụn?"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Cân bằng động",en:"Dynamic Equilibrium",hook:"Ổn định là kết quả của các lực đối lập liên tục cân bằng nhau"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Luật Hofstadter",en:"Hofstadter's Law",hook:"Mọi thứ luôn mất nhiều thời gian hơn dự kiến, kể cả khi đã tính đến điều này"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Kiểm tra giới hạn",en:"Stress Testing",hook:"Kiểm tra giới hạn chịu đựng trước khi thực tế kiểm tra bạn"},
+  {d:"Kỹ thuật & Hệ thống",vi:"Hiệu ứng domino hệ thống",en:"Cascading Effects",hook:"Sự cố nhỏ ở một điểm có thể lan thành sụp đổ toàn bộ hệ thống"},
+  {d:"Lịch sử & Xã hội",vi:"Chu kỳ lịch sử",en:"Historical Cycles",hook:"Lịch sử không lặp lại nhưng vần điệu — nhận ra cấu trúc chu kỳ"},
+  {d:"Lịch sử & Xã hội",vi:"Hiệu ứng Lindy",en:"Lindy Effect",hook:"Thứ tồn tại lâu càng có khả năng tiếp tục tồn tại"},
+  {d:"Lịch sử & Xã hội",vi:"Tư duy nhóm",en:"Groupthink",hook:"Áp lực đồng thuận trong nhóm dẫn đến quyết định tệ hơn cá nhân"},
+  {d:"Lịch sử & Xã hội",vi:"Hiệu ứng Mathew",en:"Matthew Effect",hook:"'Ai có thì được thêm, ai không có thì bị lấy đi' — bất bình đẳng tự khuếch đại"},
+  {d:"Lịch sử & Xã hội",vi:"Điểm hội tụ Schelling",en:"Schelling Points",hook:"Điểm hội tụ tự nhiên mà con người chọn không cần giao tiếp"},
+  {d:"Lịch sử & Xã hội",vi:"Luật thiểu số không khoan nhượng",en:"Minority Rule",hook:"Thiểu số cứng nhắc đôi khi áp đặt ý chí lên đa số linh hoạt"},
+  {d:"Lịch sử & Xã hội",vi:"Sự kiện Thiên nga đen",en:"Black Swan Events",hook:"Biến cố hiếm gặp, tác động khổng lồ, giải thích hồi tố dễ dàng"},
+  {d:"Lịch sử & Xã hội",vi:"Chu kỳ hưng thịnh và suy tàn",en:"Rise and Fall",hook:"Thịnh vượng sinh kiêu ngạo, kiêu ngạo sinh sai lầm, sai lầm sinh suy tàn"},
+  {d:"Lịch sử & Xã hội",vi:"Đổi mới phá vỡ",en:"Disruptive Innovation",hook:"Công nghệ mới bắt đầu từ dưới lên, từ từ ăn thị phần từ trên xuống"},
+  {d:"Lịch sử & Xã hội",vi:"Vốn xã hội & Niềm tin",en:"Social Capital",hook:"Mạng lưới quan hệ và niềm tin tạo ra giá trị kinh tế và xã hội"},
+  {d:"Hóa học & Vật liệu",vi:"Hiệu ứng xúc tác",en:"Catalysis",hook:"Chất xúc tác làm nhanh phản ứng mà không bị tiêu thụ — tìm chất xúc tác cuộc sống"},
+  {d:"Hóa học & Vật liệu",vi:"Chuyển pha & Điểm nóng chảy",en:"Phase Transitions",hook:"Ở 99°C không có gì xảy ra, ở 100°C nước sôi — cùng một lực, kết quả khác biệt"},
+  {d:"Hóa học & Vật liệu",vi:"Phản ứng dây chuyền",en:"Chain Reactions",hook:"Mỗi phản ứng kích hoạt nhiều phản ứng tiếp theo — tăng trưởng hàm mũ"},
+  {d:"Hóa học & Vật liệu",vi:"Cân bằng hóa học",en:"Chemical Equilibrium",hook:"Phản ứng không bao giờ hoàn toàn một chiều — luôn có cân bằng động"},
+  {d:"Hóa học & Vật liệu",vi:"Oxy hóa & Suy thoái",en:"Oxidation & Decay",hook:"Không có gì bền vững mãi — bảo trì là chiến lược, không phải chi phí"},
+  {d:"Hóa học & Vật liệu",vi:"Áp suất tạo ra kim cương",en:"Pressure & Transformation",hook:"Áp lực đúng lúc đúng chỗ có thể biến than thành kim cương — hoặc phá vỡ hệ thống"},
+  {d:"Hóa học & Vật liệu",vi:"Dẫn truyền & Cách ly",en:"Conductors & Insulators",hook:"Trong mạng xã hội cũng có người dẫn truyền ý tưởng và người cản trở"},
+  {d:"Hóa học & Vật liệu",vi:"Kết tinh & Trật tự xuất hiện",en:"Crystallization",hook:"Điều kiện thay đổi thì cấu trúc thay đổi — trật tự xuất hiện từ hỗn loạn"},
+  {d:"Hóa học & Vật liệu",vi:"Nồng độ & Ngưỡng hiệu lực",en:"Concentration Effects",hook:"Liều lượng tạo ra chất độc hay thuốc — ngưỡng quan trọng hơn bản chất"},
+  {d:"Hóa học & Vật liệu",vi:"Phản ứng thuận nghịch",en:"Reversible Reactions",hook:"Không phải mọi quyết định đều có thể hoàn tác — phân biệt reversible và irreversible"},
+  {d:"Khoa học nhận thức",vi:"Hệ thống 1 & Hệ thống 2",en:"System 1 & System 2",hook:"Tư duy nhanh trực giác vs tư duy chậm phân tích — mỗi cái có lúc phù hợp"},
+  {d:"Khoa học nhận thức",vi:"Tải nhận thức",en:"Cognitive Load",hook:"Não có giới hạn xử lý — đơn giản hóa để quyết định tốt hơn"},
+  {d:"Khoa học nhận thức",vi:"Chunking & Nhận mẫu hình",en:"Chunking",hook:"Chuyên gia nhìn thấy mẫu hình, người mới chỉ thấy dữ liệu rời rạc"},
+  {d:"Khoa học nhận thức",vi:"Hiệu ứng tiếp xúc đơn thuần",en:"Mere Exposure Effect",hook:"Ta thích những gì quen thuộc — lặp lại tạo ra thiện cảm"},
+  {d:"Khoa học nhận thức",vi:"Vô thức nhận thức",en:"Cognitive Unconscious",hook:"Hầu hết xử lý nhận thức xảy ra ngoài ý thức"},
+  {d:"Khoa học nhận thức",vi:"Định hình ngữ cảnh",en:"Framing Effect",hook:"Cùng thông tin, cách trình bày khác nhau dẫn đến quyết định khác nhau"},
+  {d:"Khoa học nhận thức",vi:"Hiệu ứng Dunning-Kruger",en:"Dunning-Kruger Effect",hook:"Người kém không nhận ra mình kém; người giỏi lại đánh giá thấp mình"},
+  {d:"Khoa học nhận thức",vi:"Quá tải lựa chọn",en:"Choice Overload",hook:"Nhiều lựa chọn hơn đôi khi dẫn đến ít quyết định hơn và kém hài lòng hơn"},
+  {d:"Khoa học nhận thức",vi:"Bộ nhớ làm việc & Giới hạn 7±2",en:"Working Memory",hook:"Não chỉ giữ ~7 mục trong bộ nhớ ngắn hạn — thiết kế phù hợp giới hạn này"},
+  {d:"Khoa học nhận thức",vi:"Hiệu ứng khoảng cách học tập",en:"Spacing Effect",hook:"Học rải rác theo thời gian hiệu quả hơn nhồi nhét một lần"},
+  {d:"Chiến lược & Kinh doanh",vi:"Lợi thế cạnh tranh bền vững",en:"Competitive Moats",hook:"Hào sâu bảo vệ doanh nghiệp khỏi cạnh tranh — thương hiệu, mạng lưới, chi phí chuyển đổi"},
+  {d:"Chiến lược & Kinh doanh",vi:"Hiệu ứng mạng lưới",en:"Network Effects",hook:"Sản phẩm có giá trị hơn khi có nhiều người dùng hơn — tăng trưởng tự khuếch đại"},
+  {d:"Chiến lược & Kinh doanh",vi:"Lợi thế quy mô",en:"Economies of Scale",hook:"Chi phí trên mỗi đơn vị giảm khi sản lượng tăng"},
+  {d:"Chiến lược & Kinh doanh",vi:"Tư duy từ nguyên tắc đầu tiên",en:"First Principles Thinking",hook:"Phá vỡ mọi giả định, xây dựng lại từ sự thật cơ bản nhất"},
+  {d:"Chiến lược & Kinh doanh",vi:"Lợi thế người đi đầu",en:"First-Mover Advantage",hook:"Đôi khi đến trước là lợi thế; đôi khi đến sau học từ sai lầm người đi đầu"},
+  {d:"Chiến lược & Kinh doanh",vi:"Chi phí chuyển đổi",en:"Switching Costs",hook:"Chi phí rời bỏ sản phẩm/nhà cung cấp giữ khách hàng ở lại"},
+  {d:"Chiến lược & Kinh doanh",vi:"Bánh đà kinh doanh",en:"Business Flywheels",hook:"Mỗi thành công tạo điều kiện cho thành công tiếp theo — tích lũy tự khuếch đại"},
+  {d:"Chiến lược & Kinh doanh",vi:"Quản lý rủi ro & Chiến lược thoát",en:"Risk Management",hook:"Biết khi nào rời đi cũng quan trọng như biết khi nào bước vào"},
+  {d:"Chiến lược & Kinh doanh",vi:"Phân biệt giá & Định giá chiến lược",en:"Price Discrimination",hook:"Bán cùng sản phẩm ở mức giá khác nhau cho từng phân khúc khách hàng"},
+  {d:"Chiến lược & Kinh doanh",vi:"Lợi thế thông tin",en:"Information Advantage",hook:"Ai có thông tin tốt hơn và nhanh hơn sẽ quyết định tốt hơn"},
+  {d:"Sinh thái & Mạng lưới",vi:"Trung tâm nút mạng lưới",en:"Network Hubs",hook:"Trong mạng lưới tự do quy mô, một số nút có kết nối nhiều hơn theo hàm mũ"},
+  {d:"Sinh thái & Mạng lưới",vi:"Chuỗi thức ăn & Dòng năng lượng",en:"Food Chains",hook:"Năng lượng mất dần ở mỗi tầng — hiệu suất giảm khi chuỗi dài hơn"},
+  {d:"Sinh thái & Mạng lưới",vi:"Đa dạng & Khả năng phục hồi",en:"Biodiversity & Resilience",hook:"Hệ sinh thái đa dạng phục hồi tốt hơn — áp dụng cho danh mục đầu tư"},
+  {d:"Sinh thái & Mạng lưới",vi:"Loài chủ chốt",en:"Keystone Species",hook:"Một thành phần không cân xứng quyết định sự ổn định toàn hệ thống"},
+  {d:"Sinh thái & Mạng lưới",vi:"Ngách sinh thái",en:"Ecological Niche",hook:"Mỗi loài tìm không gian riêng nơi có lợi thế — áp dụng cho kinh doanh và sự nghiệp"},
+  {d:"Sinh thái & Mạng lưới",vi:"Sức chứa tối đa",en:"Carrying Capacity",hook:"Mỗi môi trường có giới hạn số lượng nó có thể nuôi dưỡng bền vững"},
+  {d:"Sinh thái & Mạng lưới",vi:"Hiệu ứng biên & Sáng tạo",en:"Edge Effects",hook:"Tại ranh giới giữa hai hệ thống thường xuất hiện đa dạng và sáng tạo nhất"},
+  {d:"Sinh thái & Mạng lưới",vi:"Tự tổ chức & Trật tự tự phát",en:"Self-Organization",hook:"Hệ thống phức tạp tạo ra trật tự từ dưới lên không cần điều phối trung tâm"},
+  {d:"Sinh thái & Mạng lưới",vi:"Lan truyền & Lây nhiễm mạng lưới",en:"Cascading Failures",hook:"Thất bại của một nút có thể lan nhanh và làm sụp đổ toàn bộ mạng lưới"},
+  {d:"Sinh thái & Mạng lưới",vi:"Cùng tiến hóa",en:"Co-evolution",hook:"Hai hệ thống tương tác cùng tiến hóa song song — đối thủ định hình nhau"}
+];
+
+const discKeys = Object.keys(DISCIPLINES);
+let activeDisc = "Tất cả";
+let currentIdx = null;
+let viewed = new Set();
+let cache = {};
+
+function renderTabs(){
+  const el = document.getElementById("tabs");
+  const all = ["Tất cả",...discKeys];
+  el.innerHTML = all.map(d=>`<div class="tab${d===activeDisc?" active":""}" onclick="setDisc('${d}')">${d}</div>`).join("");
+}
+
+function setDisc(d){activeDisc=d;renderTabs();filterCards();}
+
+function filterCards(){
+  const q = document.getElementById("search").value.toLowerCase();
+  const grid = document.getElementById("grid");
+  const noRes = document.getElementById("no-result");
+  let filtered = MODELS.map((m,i)=>({...m,idx:i})).filter(m=>{
+    if(activeDisc!=="Tất cả"&&m.d!==activeDisc) return false;
+    if(q&&!m.vi.toLowerCase().includes(q)&&!m.en.toLowerCase().includes(q)&&!m.hook.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById("s-total").textContent = filtered.length;
+  document.getElementById("s-viewed").textContent = viewed.size;
+  if(!filtered.length){grid.innerHTML="";noRes.style.display="block";return;}
+  noRes.style.display="none";
+  grid.innerHTML = filtered.map(m=>{
+    const disc = DISCIPLINES[m.d];
+    return `<div class="card${viewed.has(m.idx)?" viewed":""}" onclick="openModel(${m.idx})">
+      <span class="disc-badge" style="background:${disc.bg};color:${disc.tc};border:1px solid ${disc.bc}40">${m.d}</span>
+      <div class="card-title">${m.vi}</div>
+      <div class="card-en">${m.en}</div>
+      <div class="card-hook">${m.hook}</div>
+    </div>`;
+  }).join("");
+}
+
+function openModel(idx){
+  currentIdx=idx;
+  const m=MODELS[idx];
+  const disc=DISCIPLINES[m.d];
+  document.getElementById("m-disc-badge").innerHTML=m.d;
+  document.getElementById("m-disc-badge").style.cssText=`background:${disc.bg};color:${disc.tc};border:1px solid ${disc.bc}40`;
+  document.getElementById("m-title").textContent=m.vi;
+  document.getElementById("m-en").textContent=m.en+" · Lĩnh vực: "+m.d;
+  document.getElementById("m-body").innerHTML='<div class="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  document.getElementById("m-deepdive").style.display="none";
+  document.getElementById("modal-bg").className="modal-bg open";
+  document.body.style.overflow="hidden";
+  viewed.add(idx);
+  document.getElementById("s-viewed").textContent=viewed.size;
+  filterCards();
+  if(cache[idx]){document.getElementById("m-body").innerHTML=cache[idx];document.getElementById("m-deepdive").style.display="block";return;}
+  fetchContent(idx);
+}
+
+function prevModel(){
+  if(currentIdx===null||currentIdx===0) return;
+  openModel(currentIdx-1);
+}
+function nextModel(){
+  if(currentIdx===null||currentIdx>=MODELS.length-1) return;
+  openModel(currentIdx+1);
+}
+
+async function fetchContent(idx){
+  const m=MODELS[idx];
+  const prompt=`Bạn là chuyên gia giảng dạy mental models theo phong cách Charlie Munger. Giải thích mô hình tư duy "${m.vi}" (${m.en}) thuộc lĩnh vực ${m.d} cho người Việt Nam muốn xây dựng latticework tư duy.
+
+Trả lời ĐÚNG FORMAT HTML sau, không thêm gì khác:
+<p><strong>Bản chất:</strong> [1-2 câu định nghĩa cốt lõi, súc tích và chính xác]</p>
+<h3>Tại sao quan trọng trong latticework?</h3>
+<p>[2-3 câu giải thích tại sao đây là mô hình thiết yếu, kết nối với các lĩnh vực khác như thế nào]</p>
+<h3>Ví dụ thực tế</h3>
+<div class="example-box"><p>[Ví dụ cụ thể, sinh động từ cuộc sống/kinh doanh/lịch sử — dễ hiểu, 3-4 câu, ưu tiên ví dụ người Việt Nam dễ liên tưởng]</p></div>
+<h3>Cách áp dụng</h3>
+<p>[Cách áp dụng mô hình này vào quyết định thực tế, 2-3 câu cụ thể]</p>
+<h3>Cảnh báo khi dùng</h3>
+<p>[Khi nào mô hình này có thể đánh lừa bạn hoặc bị lạm dụng, 1-2 câu]</p>`;
+
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:prompt}]})
+    });
+    const data=await res.json();
+    const html=data.content[0].text;
+    cache[idx]=html;
+    if(currentIdx===idx){
+      document.getElementById("m-body").innerHTML=html;
+      document.getElementById("m-deepdive").style.display="block";
+    }
+  }catch(e){
+    if(currentIdx===idx) document.getElementById("m-body").innerHTML='<p style="color:#EF4444;text-align:center;padding:2rem">Không thể tải nội dung. Vui lòng thử lại.</p>';
+  }
+}
+
+function closeModal(e){
+  if(!e||e.target===document.getElementById("modal-bg")){
+    document.getElementById("modal-bg").className="modal-bg";
+    document.body.style.overflow="";
+  }
+}
+
+function deepDive(){
+  if(currentIdx===null) return;
+  const m=MODELS[currentIdx];
+  alert("Để hỏi thêm, hãy mở app này trong trình duyệt và chat với Claude về: \""+m.vi+" ("+m.en+")\"");
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") closeModal();
+  if(e.key==="ArrowLeft"&&document.getElementById("modal-bg").className.includes("open")) prevModel();
+  if(e.key==="ArrowRight"&&document.getElementById("modal-bg").className.includes("open")) nextModel();
+});
+
+renderTabs();
+filterCards();
+</script>
+</body>
+</html>
